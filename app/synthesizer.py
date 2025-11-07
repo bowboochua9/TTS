@@ -11,6 +11,14 @@ from piper import PiperVoice
 from piper.config import SynthesisConfig
 from transformers import VitsModel, VitsTokenizer
 
+# XTTS optional imports (lazy-friendly)
+try:
+    from TTS.tts.configs.xtts_config import XttsConfig
+    from TTS.tts.models.xtts import Xtts
+except Exception:  # pragma: no cover - optional dependency
+    XttsConfig = None  # type: ignore
+    Xtts = None  # type: ignore
+
 
 @dataclass
 class VoiceSettings:
@@ -148,6 +156,108 @@ class TransformersSynthesizer:
                     if self._silence_int16 is not None and idx < len(segments_list) - 1:
                         wav_file.writeframes(self._silence_int16.tobytes())
                         total_samples += self._silence_int16.size
+
+        duration_seconds = float(total_samples) / float(self.sample_rate)
+        return {
+            "path": str(output_path),
+            "duration_seconds": duration_seconds,
+            "sample_rate": float(self.sample_rate),
+        }
+
+
+class XTTSSynthesizer:
+    """Use the capleaf/viXTTS model (XTTS) stored locally under a snapshot folder.
+
+    This synthesizer expects a small directory containing XTTS's `config.json`,
+    model checkpoint files, and a `samples/nam-cham.wav` reference file used to
+    compute conditioning latents.
+    """
+
+    def __init__(self, model_dir: Path) -> None:
+        if Xtts is None or XttsConfig is None:
+            raise FileNotFoundError(
+                "XTTS dependencies not available: ensure 'TTS' package is installed"
+            )
+
+        cfg_path = Path(model_dir) / "config.json"
+        if not cfg_path.exists():
+            raise FileNotFoundError(f"Missing XTTS config.json at: {cfg_path}")
+
+        # load config and model
+        config = XttsConfig()
+        config.load_json(str(cfg_path))
+        self.model = Xtts.init_from_config(config)
+        self.model.load_checkpoint(config, checkpoint_dir=str(model_dir))
+        self.model.eval()
+        if torch.cuda.is_available():
+            self.model.cuda()
+
+        # compute conditioning latents from sample reference
+        sample_ref = Path(model_dir) / "samples" / "nam-cham.wav"
+        if not sample_ref.exists():
+            raise FileNotFoundError(f"XTTS reference sample not found: {sample_ref}")
+
+        self.gpt_cond_latent, self.speaker_embedding = self.model.get_conditioning_latents(
+            audio_path=str(sample_ref),
+            gpt_cond_len=self.model.config.gpt_cond_len,
+            max_ref_length=self.model.config.max_ref_len,
+            sound_norm_refs=self.model.config.sound_norm_refs,
+        )
+
+        # sample rate fallback
+        self.sample_rate = int(getattr(self.model.config, "sampling_rate", getattr(self.model.config, "sample_rate", 24000)))
+        
+        # Store the target language for this model (Vietnamese for capleaf/viXTTS)
+        # The model supports Vietnamese but we'll use 'en' as the tokenizer language
+        # since the capleaf/viXTTS has been trained to handle Vietnamese text with the 'en' tokenizer
+        self.language = "en"  # Use 'en' tokenizer even for Vietnamese text
+
+    def synthesize_to_file(self, segments, output_path: Path, settings: VoiceSettings | None = None) -> dict[str, float | str]:
+        params = (settings or VoiceSettings()).clamp()
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+
+        segments_list = [seg.strip() for seg in segments if seg.strip()]
+        if not segments_list:
+            raise ValueError("No valid text provided for synthesis.")
+
+        total_samples = 0
+
+        with torch.no_grad():
+            with wave.open(str(output_path), "wb") as wav_file:
+                wav_file.setnchannels(1)
+                wav_file.setsampwidth(2)
+                wav_file.setframerate(self.sample_rate)
+
+                for idx, text in enumerate(segments_list):
+                    out = self.model.inference(
+                        text=text,
+                        language=self.language,
+                        gpt_cond_latent=self.gpt_cond_latent,
+                        speaker_embedding=self.speaker_embedding,
+                        temperature=0.3,
+                        length_penalty=1.0,
+                        repetition_penalty=10.0,
+                        top_k=30,
+                        top_p=0.85,
+                    )
+
+                    wav = out.get("wav") if isinstance(out, dict) else out
+                    if wav is None:
+                        raise RuntimeError("XTTS inference did not return 'wav' data for a segment")
+
+                    samples = np.asarray(wav, dtype=np.float32)
+                    # ensure 1-D
+                    if samples.ndim > 1:
+                        samples = samples.reshape(-1)
+
+                    samples = np.clip(samples * params.volume, -1.0, 1.0)
+                    int16_audio = (samples * 32767.0).astype(np.int16)
+                    wav_file.writeframes(int16_audio.tobytes())
+                    total_samples += int16_audio.size
+
+        if total_samples == 0:
+            output_path.unlink(missing_ok=True)
+            raise ValueError("No audio generated from provided text.")
 
         duration_seconds = float(total_samples) / float(self.sample_rate)
         return {
