@@ -1,0 +1,161 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", Tahoma, sans-serif;
+    background: #f6f7fb;
+    color: #1f2933;
+    line-height: 1.6;
+}
+
+main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 2rem 1rem 4rem;
+}
+
+.hero {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.hero h1 {
+    margin: 0;
+    font-size: 2rem;
+}
+
+.panel {
+    background: #fff;
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
+}
+
+label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-weight: 600;
+    color: #344055;
+}
+
+textarea {
+    resize: vertical;
+    min-height: 220px;
+    font-size: 1rem;
+    padding: 0.75rem;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+}
+
+select {
+    padding: 0.6rem;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    font-size: 1rem;
+    background: #fff;
+}
+
+input[type="number"] {
+    padding: 0.6rem;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.95rem;
+}
+
+button {
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 0.75rem 1.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 1rem;
+    transition: background 0.2s ease;
+}
+
+button:disabled {
+    background: #9aa5b1;
+    cursor: not-allowed;
+}
+
+button:hover:not(:disabled) {
+    background: #1d4ed8;
+}
+
+.grid {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+@media (min-width: 720px) {
+    .grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.error {
+    color: #b91c1c;
+    min-height: 1.2rem;
+}
+
+.status {
+    color: #475569;
+    min-height: 1.2rem;
+}
+
+.helper {
+    margin-top: 0.4rem;
+    color: #475569;
+    font-size: 0.92rem;
+}
+
+#result h2 {
+    margin-top: 0;
+}
+
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+    margin-top: 1rem;
+    color: #334155;
+}
+
+.codeblock {
+    background: #0f172a;
+    color: #f1f5f9;
+    padding: 1rem;
+    border-radius: 8px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: "Fira Code", Consolas, monospace;
+    font-size: 0.95rem;
+}
+
+#segments-output {
+    margin: 0.5rem 0 0;
+    padding-left: 1.25rem;
+    color: #1f2937;
+}
+
+#segments-output li {
+    margin-bottom: 0.35rem;
+}
+
+a#download-link {
+    text-decoration: none;
+    color: #2563eb;
+    font-weight: 600;
+}
+
+a#download-link:hover {
+    text-decoration: underline;
+}

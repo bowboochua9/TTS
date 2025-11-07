@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Trình chuyển văn bản thành giọng nói Tiếng Việt</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <main>
+        <header class="hero">
+            <h1>Chuyển văn bản thành giọng nói Tiếng Việt</h1>
+            <p>Nhập văn bản, tinh chỉnh các tham số ngữ điệu và nhận file WAV ngay trên máy của bạn.</p>
+        </header>
+
+        <section class="panel">
+            <form id="tts-form">
+                <label for="voice_id">Chọn giọng đọc</label>
+                <select id="voice_id" name="voice_id">
+                    {% for voice in voices %}
+                    <option value="{{ voice.id }}" data-description="{{ voice.description | e }}" data-provider="{{ voice.provider }}" {% if voice.id == default_voice_id %}selected{% endif %}>{{ voice.display_name }}</option>
+                    {% endfor %}
+                </select>
+                <p class="helper" id="voice-info">{{ voices[0].description }}</p>
+
+                <label for="text">Văn bản tiếng Việt</label>
+                <textarea id="text" name="text" rows="10" placeholder="Nhập hoặc dán tối đa vài nghìn từ..." required></textarea>
+
+                <div class="grid">
+                    <label>Độ dài (length scale)
+                        <input type="number" id="length" name="length" step="0.05" min="0.5" max="2.0" value="{{ default_length }}">
+                    </label>
+                    <label>Độ ngẫu nhiên (noise scale)
+                        <input type="number" id="noise" name="noise" step="0.05" min="0.1" max="1.5" value="{{ default_noise }}">
+                    </label>
+                    <label>Cao độ (noise w)
+                        <input type="number" id="noise_w" name="noise_w" step="0.05" min="0.1" max="1.5" value="{{ default_noise_w }}">
+                    </label>
+                    <label>Âm lượng
+                        <input type="number" id="volume" name="volume" step="0.1" min="0.2" max="1.5" value="{{ default_volume }}">
+                    </label>
+                </div>
+
+                <button type="submit" id="submit-btn">Tổng hợp giọng nói</button>
+                <p id="error" class="error" role="alert"></p>
+                <p id="status" class="status"></p>
+            </form>
+        </section>
+
+        <section id="pipeline" class="panel" hidden>
+            <h2>Diễn giải pipeline</h2>
+            <article>
+                <h3>Văn bản đã chuẩn hóa</h3>
+                <pre id="normalized-output" class="codeblock"></pre>
+            </article>
+            <article>
+                <h3>Các đoạn đã tách</h3>
+                <ol id="segments-output"></ol>
+            </article>
+            <article>
+                <h3>Chuyển grapheme → phoneme (G2P) (xấp xỉ)</h3>
+                <pre id="phoneme-output" class="codeblock"></pre>
+            </article>
+            <article>
+                <h3>Mel-spectrogram (hiển thị từ âm thanh tổng hợp)</h3>
+                <img id="mel-image" src="#" alt="Mel spectrogram" style="width:100%;max-height:320px;object-fit:contain;display:block;" hidden>
+            </article>
+        </section>
+
+        <section id="result" class="panel" hidden>
+            <h2>Kết quả</h2>
+            <audio id="audio-player" controls preload="auto"></audio>
+            <div class="meta">
+                <span id="meta-voice"></span>
+                <span id="meta-duration"></span>
+                <span id="meta-segments"></span>
+                <span id="meta-samplerate"></span>
+                <a id="download-link" href="#" download>⬇ Tải file WAV</a>
+            </div>
+        </section>
+    </main>
+
+    <script src="/static/app.js" defer></script>
+</body>
+</html>
