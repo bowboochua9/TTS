@@ -12,7 +12,12 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
-from .synthesizer import PiperSynthesizer, TransformersSynthesizer, VoiceSettings
+from .synthesizer import (
+    PiperSynthesizer,
+    TransformersSynthesizer,
+    VoiceSettings,
+    XTTSSynthesizer,
+)
 from .text_processing import TextProcessor
 from .analysis import compute_mel_spectrogram
 from .voices import DEFAULT_VOICE_ID, VOICE_OPTIONS, VOICE_OPTIONS_BY_ID, VoiceOption
@@ -74,6 +79,8 @@ def _get_synthesizer(voice: VoiceOption):
         return PiperSynthesizer(voice.absolute_model_path)
     if voice.provider == "transformers":
         return TransformersSynthesizer(voice.model_path)
+    if voice.provider == "xtts":
+        return XTTSSynthesizer(voice.absolute_model_path)
     raise ValueError(f"Unsupported voice provider: {voice.provider}")
 
 

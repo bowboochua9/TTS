@@ -44,6 +44,16 @@ VOICE_OPTIONS: List[VoiceOption] = [
         model_path="facebook/mms-tts-vie",
         description="Mô hình VITS của Meta (sampling rate 16 kHz, âm sắc tự nhiên, dễ biểu cảm).",
     ),
+    VoiceOption(
+        id="xtts_vi_capleaf",
+        display_name="XTTS – capleaf/viXTTS (tham chiếu nam-cham.wav)",
+        provider="xtts",
+        model_path="model",
+        description=(
+            "Mô hình XTTS (capleaf/viXTTS). Sử dụng file tham chiếu "
+            "`model/samples/nam-cham.wav` để lấy latent conditioning."
+        ),
+    ),
 ]
 
 VOICE_OPTIONS_BY_ID: Dict[str, VoiceOption] = {opt.id: opt for opt in VOICE_OPTIONS}
