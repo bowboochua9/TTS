@@ -7,6 +7,8 @@ from typing import Iterable, Sequence
 
 import numpy as np
 import torch
+import torchaudio
+import soundfile as sf
 from piper import PiperVoice
 from piper.config import SynthesisConfig
 from transformers import VitsModel, VitsTokenizer
@@ -18,6 +20,33 @@ try:
 except Exception:  # pragma: no cover - optional dependency
     XttsConfig = None  # type: ignore
     Xtts = None  # type: ignore
+
+
+def _patch_torchaudio_load() -> None:
+    """Ensure torchaudio.load falls back to soundfile when torchcodec is unavailable."""
+
+    if getattr(torchaudio, "_xtts_safe_load", False):
+        return
+
+    original_load = torchaudio.load
+
+    def safe_load(path: str | Path, *args, **kwargs):  # type: ignore[override]
+        try:
+            return original_load(path, *args, **kwargs)
+        except RuntimeError as exc:
+            if "libtorchcodec" not in str(exc):
+                raise
+            audio, sr = sf.read(str(path), dtype="float32", always_2d=True)
+            # convert to (channels, samples) for torchaudio compatibility
+            audio = np.transpose(audio)
+            tensor = torch.from_numpy(audio)
+            return tensor, sr
+
+    torchaudio.load = safe_load  # type: ignore[assignment]
+    torchaudio._xtts_safe_load = True  # type: ignore[attr-defined]
+
+
+_patch_torchaudio_load()
 
 
 @dataclass
@@ -169,11 +198,10 @@ class XTTSSynthesizer:
     """Use the capleaf/viXTTS model (XTTS) stored locally under a snapshot folder.
 
     This synthesizer expects a small directory containing XTTS's `config.json`,
-    model checkpoint files, and a `samples/nam-cham.wav` reference file used to
-    compute conditioning latents.
+    model checkpoint files, and a reference audio file used to compute conditioning latents.
     """
 
-    def __init__(self, model_dir: Path) -> None:
+    def __init__(self, model_dir: Path, reference_audio_path: Path | None = None) -> None:
         if Xtts is None or XttsConfig is None:
             raise FileNotFoundError(
                 "XTTS dependencies not available: ensure 'TTS' package is installed"
@@ -192,8 +220,11 @@ class XTTSSynthesizer:
         if torch.cuda.is_available():
             self.model.cuda()
 
-        # compute conditioning latents from sample reference
-        sample_ref = Path(model_dir) / "samples" / "nam-cham.wav"
+        # Use provided reference audio path or fall back to default
+        if reference_audio_path is None:
+            reference_audio_path = Path(model_dir) / "samples" / "nam-cham.wav"
+        
+        sample_ref = reference_audio_path
         if not sample_ref.exists():
             raise FileNotFoundError(f"XTTS reference sample not found: {sample_ref}")
 
@@ -210,7 +241,7 @@ class XTTSSynthesizer:
         # Store the target language for this model (Vietnamese for capleaf/viXTTS)
         # The model supports Vietnamese but we'll use 'en' as the tokenizer language
         # since the capleaf/viXTTS has been trained to handle Vietnamese text with the 'en' tokenizer
-        self.language = "en"  # Use 'en' tokenizer even for Vietnamese text
+        self.language = "vi"  # Use 'en' tokenizer even for Vietnamese text
 
     def synthesize_to_file(self, segments, output_path: Path, settings: VoiceSettings | None = None) -> dict[str, float | str]:
         params = (settings or VoiceSettings()).clamp()

@@ -80,7 +80,10 @@ def _get_synthesizer(voice: VoiceOption):
     if voice.provider == "transformers":
         return TransformersSynthesizer(voice.model_path)
     if voice.provider == "xtts":
-        return XTTSSynthesizer(voice.absolute_model_path)
+        return XTTSSynthesizer(
+            voice.absolute_model_path,
+            reference_audio_path=voice.absolute_reference_path
+        )
     raise ValueError(f"Unsupported voice provider: {voice.provider}")
 
 
