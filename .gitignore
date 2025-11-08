@@ -9,6 +9,6 @@ outputs/
 
 # Virtual environments
 .venv
-.wav
+#.wav
 .pdf
 .txt
