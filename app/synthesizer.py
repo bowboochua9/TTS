@@ -7,6 +7,8 @@ from typing import Iterable, Sequence
 
 import numpy as np
 import torch
+import torchaudio
+import soundfile as sf
 from piper import PiperVoice
 from piper.config import SynthesisConfig
 from transformers import VitsModel, VitsTokenizer
@@ -18,6 +20,33 @@ try:
 except Exception:  # pragma: no cover - optional dependency
     XttsConfig = None  # type: ignore
     Xtts = None  # type: ignore
+
+
+def _patch_torchaudio_load() -> None:
+    """Ensure torchaudio.load falls back to soundfile when torchcodec is unavailable."""
+
+    if getattr(torchaudio, "_xtts_safe_load", False):
+        return
+
+    original_load = torchaudio.load
+
+    def safe_load(path: str | Path, *args, **kwargs):  # type: ignore[override]
+        try:
+            return original_load(path, *args, **kwargs)
+        except RuntimeError as exc:
+            if "libtorchcodec" not in str(exc):
+                raise
+            audio, sr = sf.read(str(path), dtype="float32", always_2d=True)
+            # convert to (channels, samples) for torchaudio compatibility
+            audio = np.transpose(audio)
+            tensor = torch.from_numpy(audio)
+            return tensor, sr
+
+    torchaudio.load = safe_load  # type: ignore[assignment]
+    torchaudio._xtts_safe_load = True  # type: ignore[attr-defined]
+
+
+_patch_torchaudio_load()
 
 
 @dataclass
