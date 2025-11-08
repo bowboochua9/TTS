@@ -169,11 +169,10 @@ class XTTSSynthesizer:
     """Use the capleaf/viXTTS model (XTTS) stored locally under a snapshot folder.
 
     This synthesizer expects a small directory containing XTTS's `config.json`,
-    model checkpoint files, and a `samples/nam-cham.wav` reference file used to
-    compute conditioning latents.
+    model checkpoint files, and a reference audio file used to compute conditioning latents.
     """
 
-    def __init__(self, model_dir: Path) -> None:
+    def __init__(self, model_dir: Path, reference_audio_path: Path | None = None) -> None:
         if Xtts is None or XttsConfig is None:
             raise FileNotFoundError(
                 "XTTS dependencies not available: ensure 'TTS' package is installed"
@@ -192,8 +191,11 @@ class XTTSSynthesizer:
         if torch.cuda.is_available():
             self.model.cuda()
 
-        # compute conditioning latents from sample reference
-        sample_ref = Path(model_dir) / "samples" / "nam-cham.wav"
+        # Use provided reference audio path or fall back to default
+        if reference_audio_path is None:
+            reference_audio_path = Path(model_dir) / "samples" / "nam-cham.wav"
+        
+        sample_ref = reference_audio_path
         if not sample_ref.exists():
             raise FileNotFoundError(f"XTTS reference sample not found: {sample_ref}")
 
@@ -210,7 +212,7 @@ class XTTSSynthesizer:
         # Store the target language for this model (Vietnamese for capleaf/viXTTS)
         # The model supports Vietnamese but we'll use 'en' as the tokenizer language
         # since the capleaf/viXTTS has been trained to handle Vietnamese text with the 'en' tokenizer
-        self.language = "en"  # Use 'en' tokenizer even for Vietnamese text
+        self.language = "vi"  # Use 'en' tokenizer even for Vietnamese text
 
     def synthesize_to_file(self, segments, output_path: Path, settings: VoiceSettings | None = None) -> dict[str, float | str]:
         params = (settings or VoiceSettings()).clamp()
