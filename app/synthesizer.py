@@ -54,9 +54,14 @@ class VoiceSettings:
     """Adjustable inference parameters shared across synthesizers."""
 
     length_scale: float = 1.0
-    noise_scale: float = 0.667
-    noise_w_scale: float = 0.8
+    noise_scale: float = 0.65
+    noise_w_scale: float = 1.5
     volume: float = 1.0
+    temperature: float = 0.3
+    top_p: float = 0.85
+    top_k: int = 30
+    repetition_penalty: float = 10.0
+    length_penalty: float = 1.0
 
     def clamp(self) -> "VoiceSettings":
         """Return a copy with sane parameter bounds."""
@@ -65,6 +70,11 @@ class VoiceSettings:
             noise_scale=max(0.1, min(self.noise_scale, 1.5)),
             noise_w_scale=max(0.1, min(self.noise_w_scale, 1.5)),
             volume=max(0.2, min(self.volume, 1.5)),
+            temperature=max(0.05, min(self.temperature, 1.5)),
+            top_p=max(0.05, min(self.top_p, 1.0)),
+            top_k=int(max(1, min(self.top_k, 200))),
+            repetition_penalty=max(1.0, min(self.repetition_penalty, 20.0)),
+            length_penalty=max(0.2, min(self.length_penalty, 2.0)),
         )
 
 
@@ -265,11 +275,11 @@ class XTTSSynthesizer:
                         language=self.language,
                         gpt_cond_latent=self.gpt_cond_latent,
                         speaker_embedding=self.speaker_embedding,
-                        temperature=0.3,
-                        length_penalty=1.0,
-                        repetition_penalty=10.0,
-                        top_k=30,
-                        top_p=0.85,
+                        temperature=params.temperature,
+                        length_penalty=params.length_penalty,
+                        repetition_penalty=params.repetition_penalty,
+                        top_k=params.top_k,
+                        top_p=params.top_p,
                     )
 
                     wav = out.get("wav") if isinstance(out, dict) else out

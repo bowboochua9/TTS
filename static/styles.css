@@ -42,6 +42,13 @@ label {
     color: #344055;
 }
 
+.param-note {
+    font-weight: 400;
+    font-size: 0.85rem;
+    color: #5b6b83;
+    line-height: 1.4;
+}
+
 textarea {
     resize: vertical;
     min-height: 220px;
@@ -49,6 +56,12 @@ textarea {
     padding: 0.75rem;
     border-radius: 8px;
     border: 1px solid #cbd5e1;
+}
+
+textarea:disabled {
+    background: #e2e8f0;
+    color: #64748b;
+    cursor: not-allowed;
 }
 
 select {
@@ -79,6 +92,22 @@ button {
     transition: background 0.2s ease;
 }
 
+.inline-actions {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+    margin: 1rem 0 0.5rem;
+}
+
+.inline-actions button {
+    margin-top: 0;
+}
+
+.inline-actions .helper {
+    margin: 0;
+}
+
 button:disabled {
     background: #9aa5b1;
     cursor: not-allowed;
@@ -98,6 +127,10 @@ button:hover:not(:disabled) {
     .grid {
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
+}
+
+.grid-params {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 }
 
 .error {

@@ -26,18 +26,39 @@
                 <label for="text">Văn bản tiếng Việt</label>
                 <textarea id="text" name="text" rows="10" placeholder="Nhập hoặc dán tối đa vài nghìn từ..." required></textarea>
 
-                <div class="grid">
-                    <label>Độ dài (length scale)
-                        <input type="number" id="length" name="length" step="0.05" min="0.5" max="2.0" value="{{ default_length }}">
+                <div class="inline-actions">
+                    <button type="button" id="normalize-btn">Chuẩn hóa văn bản</button>
+                    <p class="helper" id="normalize-hint">Bấm để chuẩn hóa, sau đó kiểm tra và chỉnh sửa trước khi tổng hợp.</p>
+                </div>
+
+                <label for="normalized_text">Văn bản đã chuẩn hóa (chỉnh sửa trước khi tách đoạn)</label>
+                <textarea id="normalized_text" name="normalized_text" rows="8" placeholder="Bấm &quot;Chuẩn hóa văn bản&quot; để điền nội dung..." disabled></textarea>
+                <p class="helper">Nội dung trong ô này sẽ được dùng trực tiếp để tách đoạn, G2P và tổng hợp XTTS.</p>
+
+                <div class="grid grid-params">
+                    <label>Độ đa dạng phát âm (Temperature)
+                        <input type="number" id="temperature" name="temperature" step="0.05" min="0.05" max="1.5" value="{{ default_temperature }}">
+                        <span class="param-note">Thấp (&lt;0.3) giọng chắc chắn; cao (&gt;0.5) thêm ngẫu hứng nhưng dễ sai.</span>
                     </label>
-                    <label>Độ ngẫu nhiên (noise scale)
-                        <input type="number" id="noise" name="noise" step="0.05" min="0.1" max="1.5" value="{{ default_noise }}">
+                    <label>Giới hạn xác suất tích lũy (Top-p)
+                        <input type="number" id="top_p" name="top_p" step="0.05" min="0.05" max="1.0" value="{{ default_top_p }}">
+                        <span class="param-note">Giảm xuống 0.6–0.7 để ưu tiên các phương án an toàn, tăng lên 0.9 cho câu chữ phong phú.</span>
                     </label>
-                    <label>Cao độ (noise w)
-                        <input type="number" id="noise_w" name="noise_w" step="0.05" min="0.1" max="1.5" value="{{ default_noise_w }}">
+                    <label>Số lựa chọn giữ lại (Top-k)
+                        <input type="number" id="top_k" name="top_k" step="1" min="1" max="200" value="{{ default_top_k }}">
+                        <span class="param-note">Khoảng 15–30 giữ giọng chuẩn xác; &gt;60 dễ xuất hiện cấu trúc lạ.</span>
                     </label>
-                    <label>Âm lượng
+                    <label>Hệ số chống lặp (Repetition penalty)
+                        <input type="number" id="repetition_penalty" name="repetition_penalty" step="0.5" min="1.0" max="20.0" value="{{ default_repetition_penalty }}">
+                        <span class="param-note">Tăng lên nếu mô hình lặp từ; giảm xuống khi cần nhấn mạnh cụm từ.</span>
+                    </label>
+                    <label>Điều chỉnh độ dài câu (Length penalty)
+                        <input type="number" id="length_penalty" name="length_penalty" step="0.1" min="0.2" max="2.0" value="{{ default_length_penalty }}">
+                        <span class="param-note">&lt;1.0 giúp lời thoại ngắn gọn, &gt;1.0 kéo dài câu cho phong thái chậm rãi.</span>
+                    </label>
+                    <label>Âm lượng đầu ra
                         <input type="number" id="volume" name="volume" step="0.1" min="0.2" max="1.5" value="{{ default_volume }}">
+                        <span class="param-note">Tăng nếu âm nhỏ; tránh vượt 1.4 để không méo tiếng.</span>
                     </label>
                 </div>
 

@@ -31,27 +31,6 @@ class VoiceOption:
 
 VOICE_OPTIONS: List[VoiceOption] = [
     VoiceOption(
-        id="piper_vi_vais1000",
-        display_name="Piper – VAIS1000 (nữ miền Bắc)",
-        provider="piper",
-        model_path="models/piper/vi_VN-vais1000-medium",
-        description="Giọng nữ dự án VAIS1000 (~200 giờ), âm sắc sáng, tốc độ đều.",
-    ),
-    VoiceOption(
-        id="piper_vi_25hours",
-        display_name="Piper – 25 hours single speaker",
-        provider="piper",
-        model_path="models/piper/vi_VN-25hours_single-low",
-        description="Giọng nữ thu 25 giờ, nhấn nhá rõ hơn nhưng đôi lúc hơi khô.",
-    ),
-    VoiceOption(
-        id="mms_vi_vits",
-        display_name="MMS VITS – facebook/mms-tts-vie",
-        provider="transformers",
-        model_path="facebook/mms-tts-vie",
-        description="Mô hình VITS của Meta (sampling rate 16 kHz, âm sắc tự nhiên, dễ biểu cảm).",
-    ),
-    VoiceOption(
         id="xtts_vi_nam_cham",
         display_name="XTTS – Nam chậm rãi",
         provider="xtts",

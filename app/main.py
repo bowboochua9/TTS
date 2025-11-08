@@ -38,11 +38,20 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 class SynthesisPayload(BaseModel):
     text: str = Field(..., description="Vietnamese text to convert to speech")
+    normalized_text: str | None = Field(
+        None, description="Optional normalized text reviewed by the user"
+    )
     voice_id: str = Field(DEFAULT_VOICE_ID, description="Voice identifier to use")
-    length_scale: float = Field(1.0, ge=0.5, le=2.0)
-    noise_scale: float = Field(0.667, ge=0.1, le=1.5)
-    noise_w_scale: float = Field(0.8, ge=0.1, le=1.5)
+    temperature: float = Field(0.3, ge=0.05, le=1.5)
+    top_p: float = Field(0.85, ge=0.05, le=1.0)
+    top_k: int = Field(30, ge=1, le=200)
+    repetition_penalty: float = Field(10.0, ge=1.0, le=20.0)
+    length_penalty: float = Field(1.0, ge=0.2, le=2.0)
     volume: float = Field(1.0, ge=0.2, le=1.5)
+
+
+class NormalizePayload(BaseModel):
+    text: str = Field(..., description="Raw Vietnamese text to normalize")
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -51,10 +60,12 @@ async def index(request: Request) -> Any:
         "index.html",
         {
             "request": request,
-            "default_length": 0.8,
-            "default_noise": 0.65,
-            "default_noise_w": 1.5,
-            "default_volume": 1.5,
+            "default_temperature": 0.2,
+            "default_top_p": 0.55,
+            "default_top_k": 20,
+            "default_repetition_penalty": 10.0,
+            "default_length_penalty": 1.1,
+            "default_volume": 1.4,
             "default_voice_id": DEFAULT_VOICE_ID,
             "voices": VOICE_OPTIONS,
         },
@@ -87,6 +98,24 @@ def _get_synthesizer(voice: VoiceOption):
     raise ValueError(f"Unsupported voice provider: {voice.provider}")
 
 
+@app.post("/normalize", response_class=JSONResponse)
+async def normalize_text(payload: NormalizePayload) -> Any:
+    text = payload.text.strip()
+    if not text:
+        raise HTTPException(status_code=400, detail="Text input is empty.")
+
+    normalized_text = text_processor.normalize(text)
+    segments = text_processor.split(normalized_text, pre_normalized=True)
+
+    return JSONResponse(
+        {
+            "normalized_text": normalized_text,
+            "segments": segments,
+            "segments_count": len(segments),
+        }
+    )
+
+
 @app.post("/synthesize", response_class=JSONResponse)
 async def synthesize(payload: SynthesisPayload) -> Any:
     text = payload.text.strip()
@@ -97,7 +126,11 @@ async def synthesize(payload: SynthesisPayload) -> Any:
     if voice_option is None:
         raise HTTPException(status_code=400, detail="Voice identifier is not supported.")
 
-    normalized_text = text_processor.normalize(text)
+    if payload.normalized_text is not None and payload.normalized_text.strip():
+        normalized_text = payload.normalized_text.strip()
+    else:
+        normalized_text = text_processor.normalize(text)
+
     segments = text_processor.split(normalized_text, pre_normalized=True)
     if not segments:
         raise HTTPException(status_code=400, detail="Unable to derive speech segments from the text.")
@@ -107,10 +140,12 @@ async def synthesize(payload: SynthesisPayload) -> Any:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     settings = VoiceSettings(
-        length_scale=payload.length_scale,
-        noise_scale=payload.noise_scale,
-        noise_w_scale=payload.noise_w_scale,
         volume=payload.volume,
+        temperature=payload.temperature,
+        top_p=payload.top_p,
+        top_k=payload.top_k,
+        repetition_penalty=payload.repetition_penalty,
+        length_penalty=payload.length_penalty,
     )
 
     try:
@@ -139,6 +174,11 @@ async def synthesize(payload: SynthesisPayload) -> Any:
             "sample_rate": metadata["sample_rate"],
             "voice_id": voice_option.id,
             "voice_label": voice_option.display_name,
+            "temperature": payload.temperature,
+            "top_p": payload.top_p,
+            "top_k": payload.top_k,
+            "repetition_penalty": payload.repetition_penalty,
+            "length_penalty": payload.length_penalty,
         }
     )
 
@@ -163,7 +203,11 @@ async def inspect_stages(payload: SynthesisPayload) -> Any:
     if voice_option is None:
         raise HTTPException(status_code=400, detail="Voice identifier is not supported.")
 
-    normalized_text = text_processor.normalize(text)
+    if payload.normalized_text is not None and payload.normalized_text.strip():
+        normalized_text = payload.normalized_text.strip()
+    else:
+        normalized_text = text_processor.normalize(text)
+
     segments = text_processor.split(normalized_text, pre_normalized=True)
     if not segments:
         raise HTTPException(status_code=400, detail="Unable to derive speech segments from the text.")
@@ -173,10 +217,12 @@ async def inspect_stages(payload: SynthesisPayload) -> Any:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     settings = VoiceSettings(
-        length_scale=payload.length_scale,
-        noise_scale=payload.noise_scale,
-        noise_w_scale=payload.noise_w_scale,
         volume=payload.volume,
+        temperature=payload.temperature,
+        top_p=payload.top_p,
+        top_k=payload.top_k,
+        repetition_penalty=payload.repetition_penalty,
+        length_penalty=payload.length_penalty,
     )
 
     try:
@@ -216,6 +262,11 @@ async def inspect_stages(payload: SynthesisPayload) -> Any:
             "sample_rate": metadata["sample_rate"],
             "voice_id": voice_option.id,
             "voice_label": voice_option.display_name,
+            "temperature": payload.temperature,
+            "top_p": payload.top_p,
+            "top_k": payload.top_k,
+            "repetition_penalty": payload.repetition_penalty,
+            "length_penalty": payload.length_penalty,
         }
     )
 
