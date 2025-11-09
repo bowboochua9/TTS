@@ -54,6 +54,46 @@ VOICE_OPTIONS: List[VoiceOption] = [
         reference_audio="model/samples/nam-nhanh.wav",
         description="Giọng nam nói nhanh, năng động. Sử dụng XTTS với file tham chiếu nam-nhanh.wav.",
     ),
+    VoiceOption(
+        id="xtts_vi_nam_truyen_cam",
+        display_name="XTTS – Nam truyền cảm",
+        provider="xtts",
+        model_path="model",
+        reference_audio="model/samples/nam-truyen-cam.wav",
+        description="Giọng nam giàu cảm xúc, phù hợp kể chuyện. Sử dụng XTTS với file tham chiếu nam-truyen-cam.wav.",
+    ),
+    VoiceOption(
+        id="xtts_vi_nu_nhe_nhang",
+        display_name="XTTS – Nữ nhẹ nhàng",
+        provider="xtts",
+        model_path="model",
+        reference_audio="model/samples/nu-nhe-nhang.wav",
+        description="Giọng nữ nhẹ nhàng, dịu dàng. Sử dụng XTTS với file tham chiếu nu-nhe-nhang.wav.",
+    ),
+    VoiceOption(
+        id="xtts_vi_nu_nhan_nha",
+        display_name="XTTS – Nữ nhấn nhá",
+        provider="xtts",
+        model_path="model",
+        reference_audio="model/samples/nu-nhan-nha.wav",
+        description="Giọng nữ rõ ràng, nhấn nhá từng từ. Sử dụng XTTS với file tham chiếu nu-nhan-nha.wav.",
+    ),
+    VoiceOption(
+        id="xtts_vi_nu_cham",
+        display_name="XTTS – Nữ chậm rãi",
+        provider="xtts",
+        model_path="model",
+        reference_audio="model/samples/nu-cham.wav",
+        description="Giọng nữ nói chậm, rõ ràng. Sử dụng XTTS với file tham chiếu nu-cham.wav.",
+    ),
+    VoiceOption(
+        id="xtts_vi_nu_calm",
+        display_name="XTTS – Nữ điềm tĩnh",
+        provider="xtts",
+        model_path="model",
+        reference_audio="model/samples/nu-calm.wav",
+        description="Giọng nữ bình tĩnh, êm ái. Sử dụng XTTS với file tham chiếu nu-calm.wav.",
+    ),
 ]
 
 VOICE_OPTIONS_BY_ID: Dict[str, VoiceOption] = {opt.id: opt for opt in VOICE_OPTIONS}

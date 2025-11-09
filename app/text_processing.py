@@ -132,7 +132,7 @@ CURRENCY_PATTERN = re.compile(
 
 
 NUMBER_RANGE_PATTERN = re.compile(
-    r"(?<![\w/])(?P<start>\d{1,3}(?:[\.,]\d{3})+|\d+(?:[\.,]\d+)?)(?:\s+[-\u2013\u2014]\s+)(?P<end>\d{1,3}(?:[\.,]\d{3})+|\d+(?:[\.,]\d+)?)"
+    r"(?<![\w/])(?P<start>\d{1,3}(?:[\.,]\d{3})+|\d+(?:[\.,]\d+)?)(?P<sep>\s+[-\u2013\u2014]\s+)(?P<end>\d{1,3}(?:[\.,]\d{3})+|\d+(?:[\.,]\d+)?)"
 )
 
 
@@ -171,28 +171,8 @@ class TextProcessor:
 
         def _expand(match: re.Match[str]) -> str:
             token = match.group(1)
-            digits_only = re.sub(r"[\s\.,]", "", token)
-            try:
-                if not digits_only:
-                    return token
-
-                normalized_token = token.replace(" ", "")
-                thousands_pattern = re.compile(r"^-?\d{1,3}(,\d{3})+$")
-                if thousands_pattern.match(normalized_token):
-                    value = int(token.replace(".", "").replace(",", ""))
-                elif "," in token and "." in token:
-                    value = float(token.replace(".", "").replace(",", "."))
-                elif "," in token and "." not in token:
-                    value = float(token.replace(".", "").replace(",", "."))
-                elif "." in token and token.count(".") == 1 and "," not in token:
-                    value = float(token)
-                else:
-                    value = int(token.replace(".", "").replace(",", ""))
-
-                words = self._number_to_words_vi(value, token)
-                return words
-            except Exception:
-                return token
+            words = self._number_token_to_words(token)
+            return words if words is not None else token
 
         def _date_repl(match: re.Match[str]) -> str:
             day, month, year = match.groups()
@@ -261,6 +241,31 @@ class TextProcessor:
         return " ".join(words.split())
 
     @staticmethod
+    def _number_token_to_words(token: str) -> str | None:
+        digits_only = re.sub(r"[\s\.,]", "", token)
+        if not digits_only:
+            return None
+
+        try:
+            normalized_token = token.replace(" ", "")
+            thousands_pattern = re.compile(r"^-?\d{1,3}(,\d{3})+$")
+            if thousands_pattern.match(normalized_token):
+                value: int | float = int(token.replace(".", "").replace(",", ""))
+            elif "," in token and "." in token:
+                value = float(token.replace(".", "").replace(",", "."))
+            elif "," in token and "." not in token:
+                value = float(token.replace(".", "").replace(",", "."))
+            elif "." in token and token.count(".") == 1 and "," not in token:
+                value = float(token)
+            else:
+                value = int(token.replace(".", "").replace(",", ""))
+
+            words = TextProcessor._number_to_words_vi(value, token)
+            return words
+        except Exception:
+            return None
+
+    @staticmethod
     def _digits_to_words(value: str) -> str:
         return " ".join(DIGIT_WORDS.get(ch, ch) for ch in value if ch.isdigit())
 
@@ -287,6 +292,9 @@ class TextProcessor:
         text = re.sub(r"\s+([,;:!\?])", r"\1", text)
         text = re.sub(r"\s+(?=\.)", "", text)
 
+        # Ensure hyphen-like separators are surrounded by single spaces to encourage slight pauses.
+        text = re.sub(r"(?<=\S)\s*[-\u2013\u2014]\s*(?=\S)", " - ", text)
+
         # Ensure there's a single trailing space after punctuation when followed by content.
         text = re.sub(r"([,;:!\?])(?!\s|$)", r"\1 ", text)
         text = re.sub(r"(\.)(?!\s|$|\.)", r"\1 ", text)
@@ -311,8 +319,15 @@ class TextProcessor:
     def _normalize_number_ranges(self, text: str) -> str:
         def repl(match: re.Match[str]) -> str:
             start = match.group("start")
+            sep = match.group("sep")
             end = match.group("end")
-            return f"{start} đến {end}"
+
+            start_words = self._number_token_to_words(start)
+            end_words = self._number_token_to_words(end)
+            if start_words is None or end_words is None:
+                return match.group(0)
+
+            return f"{start_words}{sep}{end_words}"
 
         return NUMBER_RANGE_PATTERN.sub(repl, text)
 
