@@ -46,7 +46,7 @@ class SynthesisPayload(BaseModel):
     top_p: float = Field(0.85, ge=0.05, le=1.0)
     top_k: int = Field(30, ge=1, le=200)
     repetition_penalty: float = Field(10.0, ge=1.0, le=20.0)
-    length_penalty: float = Field(1.0, ge=0.2, le=2.0)
+    speech_rate: float = Field(1.0, ge=0.5, le=1.5)
     volume: float = Field(1.0, ge=0.2, le=1.5)
 
 
@@ -64,7 +64,7 @@ async def index(request: Request) -> Any:
             "default_top_p": 0.55,
             "default_top_k": 20,
             "default_repetition_penalty": 10.0,
-            "default_length_penalty": 1.1,
+            "default_speech_rate": 1.0,
             "default_volume": 1.4,
             "default_voice_id": DEFAULT_VOICE_ID,
             "voices": VOICE_OPTIONS,
@@ -145,7 +145,7 @@ async def synthesize(payload: SynthesisPayload) -> Any:
         top_p=payload.top_p,
         top_k=payload.top_k,
         repetition_penalty=payload.repetition_penalty,
-        length_penalty=payload.length_penalty,
+        speech_rate=payload.speech_rate,
     )
 
     try:
@@ -178,7 +178,7 @@ async def synthesize(payload: SynthesisPayload) -> Any:
             "top_p": payload.top_p,
             "top_k": payload.top_k,
             "repetition_penalty": payload.repetition_penalty,
-            "length_penalty": payload.length_penalty,
+            "speech_rate": payload.speech_rate,
         }
     )
 
@@ -222,7 +222,7 @@ async def inspect_stages(payload: SynthesisPayload) -> Any:
         top_p=payload.top_p,
         top_k=payload.top_k,
         repetition_penalty=payload.repetition_penalty,
-        length_penalty=payload.length_penalty,
+        speech_rate=payload.speech_rate,
     )
 
     try:
@@ -266,7 +266,7 @@ async def inspect_stages(payload: SynthesisPayload) -> Any:
             "top_p": payload.top_p,
             "top_k": payload.top_k,
             "repetition_penalty": payload.repetition_penalty,
-            "length_penalty": payload.length_penalty,
+            "speech_rate": payload.speech_rate,
         }
     )
 

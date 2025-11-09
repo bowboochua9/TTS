@@ -52,9 +52,9 @@
                         <input type="number" id="repetition_penalty" name="repetition_penalty" step="0.5" min="1.0" max="20.0" value="{{ default_repetition_penalty }}">
                         <span class="param-note">Tăng lên nếu mô hình lặp từ; giảm xuống khi cần nhấn mạnh cụm từ.</span>
                     </label>
-                    <label>Điều chỉnh độ dài câu (Length penalty)
-                        <input type="number" id="length_penalty" name="length_penalty" step="0.1" min="0.2" max="2.0" value="{{ default_length_penalty }}">
-                        <span class="param-note">&lt;1.0 giúp lời thoại ngắn gọn, &gt;1.0 kéo dài câu cho phong thái chậm rãi.</span>
+                    <label>Tốc độ đọc (Speech rate)
+                        <input type="number" id="speech_rate" name="speech_rate" step="0.05" min="0.5" max="1.5" value="{{ default_speech_rate }}">
+                        <span class="param-note">Giảm xuống 0.8–0.9 để đọc chậm rãi, tăng lên 1.2 để nhanh hơn.</span>
                     </label>
                     <label>Âm lượng đầu ra
                         <input type="number" id="volume" name="volume" step="0.1" min="0.2" max="1.5" value="{{ default_volume }}">

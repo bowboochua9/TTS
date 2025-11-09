@@ -24,7 +24,7 @@ const temperatureInput = document.getElementById("temperature");
 const topPInput = document.getElementById("top_p");
 const topKInput = document.getElementById("top_k");
 const repetitionPenaltyInput = document.getElementById("repetition_penalty");
-const lengthPenaltyInput = document.getElementById("length_penalty");
+const speechRateInput = document.getElementById("speech_rate");
 const volumeInput = document.getElementById("volume");
 
 function formatDuration(seconds) {
@@ -181,8 +181,8 @@ form.addEventListener("submit", async (event) => {
         temperature: parseFloatWithFallback(temperatureInput.value, 0.3),
         top_p: parseFloatWithFallback(topPInput.value, 0.85),
         top_k: parseIntWithFallback(topKInput.value, 30),
-        repetition_penalty: parseFloatWithFallback(repetitionPenaltyInput.value, 10.0),
-        length_penalty: parseFloatWithFallback(lengthPenaltyInput.value, 1.0),
+    repetition_penalty: parseFloatWithFallback(repetitionPenaltyInput.value, 10.0),
+    speech_rate: parseFloatWithFallback(speechRateInput.value, 1.0),
         volume: parseFloatWithFallback(volumeInput.value, 1.0),
     };
 

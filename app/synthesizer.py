@@ -33,8 +33,9 @@ def _patch_torchaudio_load() -> None:
     def safe_load(path: str | Path, *args, **kwargs):  # type: ignore[override]
         try:
             return original_load(path, *args, **kwargs)
-        except RuntimeError as exc:
-            if "libtorchcodec" not in str(exc):
+        except (RuntimeError, ImportError) as exc:
+            message = str(exc)
+            if "libtorchcodec" not in message and "torchcodec" not in message:
                 raise
             audio, sr = sf.read(str(path), dtype="float32", always_2d=True)
             # convert to (channels, samples) for torchaudio compatibility
@@ -61,7 +62,7 @@ class VoiceSettings:
     top_p: float = 0.85
     top_k: int = 30
     repetition_penalty: float = 10.0
-    length_penalty: float = 1.0
+    speech_rate: float = 1.0
 
     def clamp(self) -> "VoiceSettings":
         """Return a copy with sane parameter bounds."""
@@ -74,7 +75,7 @@ class VoiceSettings:
             top_p=max(0.05, min(self.top_p, 1.0)),
             top_k=int(max(1, min(self.top_k, 200))),
             repetition_penalty=max(1.0, min(self.repetition_penalty, 20.0)),
-            length_penalty=max(0.2, min(self.length_penalty, 2.0)),
+            speech_rate=max(0.5, min(self.speech_rate, 1.5)),
         )
 
 
@@ -276,10 +277,10 @@ class XTTSSynthesizer:
                         gpt_cond_latent=self.gpt_cond_latent,
                         speaker_embedding=self.speaker_embedding,
                         temperature=params.temperature,
-                        length_penalty=params.length_penalty,
                         repetition_penalty=params.repetition_penalty,
                         top_k=params.top_k,
                         top_p=params.top_p,
+                        speed=params.speech_rate,
                     )
 
                     wav = out.get("wav") if isinstance(out, dict) else out
