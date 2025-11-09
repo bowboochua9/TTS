@@ -170,15 +170,21 @@ class TextProcessor:
                 if not digits_only:
                     return token
 
-                if "," in token and not "." in token:
+                normalized_token = token.replace(" ", "")
+                thousands_pattern = re.compile(r"^-?\d{1,3}(,\d{3})+$")
+                if thousands_pattern.match(normalized_token):
+                    value = int(token.replace(".", "").replace(",", ""))
+                elif "," in token and "." in token:
                     value = float(token.replace(".", "").replace(",", "."))
-                elif "." in token and token.count(".") == 1 and not "," in token:
+                elif "," in token and "." not in token:
+                    value = float(token.replace(".", "").replace(",", "."))
+                elif "." in token and token.count(".") == 1 and "," not in token:
                     value = float(token)
                 else:
                     value = int(token.replace(".", "").replace(",", ""))
 
-                words = num2words(value, lang="vi")
-                return words.replace("-", " ")
+                words = self._number_to_words_vi(value, token)
+                return words
             except Exception:
                 return token
 
@@ -205,9 +211,31 @@ class TextProcessor:
         return cleaned
 
     @staticmethod
-    def _number_to_words_vi(value: int | float) -> str:
+    def _number_to_words_vi(value: int | float, original: str | None = None) -> str:
+        if original:
+            token = original.strip()
+            token = token.replace("−", "-")
+            compact = token.replace(" ", "")
+            thousands_pattern = re.compile(r"^-?\d{1,3}(,\d{3})+$")
+            if thousands_pattern.match(compact):
+                original = None
+            else:
+                match = re.match(r"^(-?)([\d\.]+)[,.](\d+)$", compact)
+                if match:
+                    sign, integer_part_raw, fractional_digits = match.groups()
+                    if not (match.group(0).find(",") != -1 and "." not in integer_part_raw and thousands_pattern.match(compact)):
+                        integer_digits = re.sub(r"\D", "", integer_part_raw)
+                        if not integer_digits:
+                            integer_value = 0
+                        else:
+                            integer_value = int(f"{sign}{integer_digits}") if sign else int(integer_digits)
+                        integer_words = num2words(integer_value, lang="vi").replace("-", " ")
+                        fractional_words = " ".join(DIGIT_WORDS.get(ch, ch) for ch in fractional_digits)
+                        combined = f"{integer_words} phẩy {fractional_words}".strip()
+                        return " ".join(combined.split())
+
         words = num2words(value, lang="vi")
-        return words.replace("-", " ")
+        return " ".join(words.replace("-", " ").split())
 
     @staticmethod
     def _digits_to_words(value: str) -> str:

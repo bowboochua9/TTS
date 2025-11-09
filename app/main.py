@@ -61,8 +61,8 @@ async def index(request: Request) -> Any:
         {
             "request": request,
             "default_temperature": 0.2,
-            "default_top_p": 0.55,
-            "default_top_k": 20,
+            "default_top_p": 0.4,
+            "default_top_k": 15,
             "default_repetition_penalty": 10.0,
             "default_speech_rate": 1.0,
             "default_volume": 1.4,
