@@ -131,6 +131,11 @@ CURRENCY_PATTERN = re.compile(
 )
 
 
+NUMBER_RANGE_PATTERN = re.compile(
+    r"(?<![\w/])(?P<start>\d{1,3}(?:[\.,]\d{3})+|\d+(?:[\.,]\d+)?)(?:\s+[-\u2013\u2014]\s+)(?P<end>\d{1,3}(?:[\.,]\d{3})+|\d+(?:[\.,]\d+)?)"
+)
+
+
 @dataclass
 class TextProcessingConfig:
     """Configuration for text segmentation and normalization."""
@@ -156,6 +161,7 @@ class TextProcessor:
         cleaned = self._expand_titles(cleaned)
         cleaned = self._normalize_document_codes(cleaned)
         cleaned = self._normalize_time_ranges(cleaned)
+        cleaned = self._normalize_number_ranges(cleaned)
         cleaned = self._normalize_time_tokens(cleaned)
         cleaned = self._expand_unit_numbers(cleaned)
         cleaned = self._expand_rank_abbreviations(cleaned)
@@ -208,6 +214,7 @@ class TextProcessor:
         cleaned = re.sub(r"(?<!\d)(\d{1,2})/(\d{1,2})/(\d{2,4})(?!\d)", _date_repl, cleaned)
         cleaned = self._number_pattern.sub(_expand, cleaned)
         cleaned = re.sub(r"\b(ngày|tháng)\s+\1\b", r"\1", cleaned)
+        cleaned = self._normalize_punctuation_spacing(cleaned)
         return cleaned
 
     @staticmethod
@@ -235,7 +242,23 @@ class TextProcessor:
                         return " ".join(combined.split())
 
         words = num2words(value, lang="vi")
-        return " ".join(words.replace("-", " ").split())
+        words = TextProcessor._tidy_vi_number_words(words, value)
+        return words
+
+    @staticmethod
+    def _tidy_vi_number_words(words: str, value: int | float) -> str:
+        words = words.replace("-", " ")
+        words = " ".join(words.split())
+
+        if isinstance(value, int):
+            abs_value = abs(value)
+            if abs_value >= 1000:
+                hundreds_digit = (abs_value // 100) % 10
+                tens_digit = (abs_value // 10) % 10
+                if hundreds_digit == 0 and tens_digit > 0:
+                    words = re.sub(r"\b(nghìn|ngàn) lẻ\b", r"\1", words)
+
+        return " ".join(words.split())
 
     @staticmethod
     def _digits_to_words(value: str) -> str:
@@ -258,6 +281,20 @@ class TextProcessor:
         normalized = normalized.replace("Đ", "D").replace("đ", "d")
         return normalized.upper()
 
+    @staticmethod
+    def _normalize_punctuation_spacing(text: str) -> str:
+        # Collapse spaces that appear immediately before sentence punctuation marks.
+        text = re.sub(r"\s+([,;:!\?])", r"\1", text)
+        text = re.sub(r"\s+(?=\.)", "", text)
+
+        # Ensure there's a single trailing space after punctuation when followed by content.
+        text = re.sub(r"([,;:!\?])(?!\s|$)", r"\1 ", text)
+        text = re.sub(r"(\.)(?!\s|$|\.)", r"\1 ", text)
+
+        # Collapse repeated spaces produced by the adjustments.
+        text = re.sub(r"\s{2,}", " ", text)
+        return text.strip()
+
     def _apply_token_mapping(self, text: str, mapping: dict[str, str]) -> str:
         pattern = re.compile(r"\b[^\W\d_]{2,10}\b", re.UNICODE)
 
@@ -270,6 +307,14 @@ class TextProcessor:
             return replacement if replacement else token
 
         return pattern.sub(repl, text)
+
+    def _normalize_number_ranges(self, text: str) -> str:
+        def repl(match: re.Match[str]) -> str:
+            start = match.group("start")
+            end = match.group("end")
+            return f"{start} đến {end}"
+
+        return NUMBER_RANGE_PATTERN.sub(repl, text)
 
     def _expand_titles(self, text: str) -> str:
         return TITLE_PATTERN.sub("đồng chí", text)
