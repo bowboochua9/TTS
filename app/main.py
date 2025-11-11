@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import shutil
 from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
@@ -61,8 +62,8 @@ async def index(request: Request) -> Any:
         {
             "request": request,
             "default_temperature": 0.2,
-            "default_top_p": 0.4,
-            "default_top_k": 15,
+            "default_top_p": 0.45,
+            "default_top_k": 10,
             "default_repetition_penalty": 10.0,
             "default_speech_rate": 1.0,
             "default_volume": 1.4,
@@ -82,6 +83,21 @@ def _build_filename(original_text: str) -> str:
     slug = "".join(safe) or "tts-output"
     timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     return f"{timestamp}-{slug}"
+
+
+def _reset_output_dir() -> None:
+    """Remove previously generated artifacts to keep storage small."""
+    if not OUTPUT_DIR.exists():
+        return
+
+    for path in OUTPUT_DIR.iterdir():
+        try:
+            if path.is_file() or path.is_symlink():
+                path.unlink(missing_ok=True)
+            elif path.is_dir():
+                shutil.rmtree(path, ignore_errors=True)
+        except Exception:
+            continue
 
 
 @lru_cache(maxsize=None)
@@ -135,6 +151,7 @@ async def synthesize(payload: SynthesisPayload) -> Any:
     if not segments:
         raise HTTPException(status_code=400, detail="Unable to derive speech segments from the text.")
 
+    _reset_output_dir()
     filename = f"{_build_filename(text)}.wav"
     output_path = OUTPUT_DIR / filename
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -212,6 +229,7 @@ async def inspect_stages(payload: SynthesisPayload) -> Any:
     if not segments:
         raise HTTPException(status_code=400, detail="Unable to derive speech segments from the text.")
 
+    _reset_output_dir()
     filename = f"{_build_filename(text)}.wav"
     output_path = OUTPUT_DIR / filename
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)

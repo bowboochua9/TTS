@@ -140,7 +140,7 @@ NUMBER_RANGE_PATTERN = re.compile(
 class TextProcessingConfig:
     """Configuration for text segmentation and normalization."""
 
-    max_chars_per_segment: int = 280
+    max_chars_per_segment: int = 400
 
 
 class TextProcessor:
@@ -237,6 +237,13 @@ class TextProcessor:
                 tens_digit = (abs_value // 10) % 10
                 if hundreds_digit == 0 and tens_digit > 0:
                     words = re.sub(r"\b(nghìn|ngàn) lẻ\b", r"\1", words)
+                    if not re.search(r"\b(nghìn|ngàn)\s+không trăm\b", words):
+                        words = re.sub(
+                            r"\b(nghìn|ngàn)\b",
+                            lambda m: f"{m.group(0)} không trăm",
+                            words,
+                            count=1,
+                        )
 
         return " ".join(words.split())
 
@@ -295,6 +302,9 @@ class TextProcessor:
         # Ensure hyphen-like separators are surrounded by single spaces to encourage slight pauses.
         text = re.sub(r"(?<=\S)\s*[-\u2013\u2014]\s*(?=\S)", " - ", text)
 
+    # Convert colons to commas for a softer pause in speech (without affecting URLs or protocols).
+        text = re.sub(r"(?<=\w)\s*:\s*(?=\w)", ", ", text)
+
         # Ensure there's a single trailing space after punctuation when followed by content.
         text = re.sub(r"([,;:!\?])(?!\s|$)", r"\1 ", text)
         text = re.sub(r"(\.)(?!\s|$|\.)", r"\1 ", text)
@@ -319,7 +329,6 @@ class TextProcessor:
     def _normalize_number_ranges(self, text: str) -> str:
         def repl(match: re.Match[str]) -> str:
             start = match.group("start")
-            sep = match.group("sep")
             end = match.group("end")
 
             start_words = self._number_token_to_words(start)
@@ -327,7 +336,7 @@ class TextProcessor:
             if start_words is None or end_words is None:
                 return match.group(0)
 
-            return f"{start_words}{sep}{end_words}"
+            return f"{start_words}, {end_words}"
 
         return NUMBER_RANGE_PATTERN.sub(repl, text)
 
@@ -556,6 +565,9 @@ class TextProcessor:
             if prospective_len <= limit:
                 buffer.append(sentence)
                 current_len = prospective_len
+                if sentence and sentence[-1] in {'.', ';'}:
+                    segments.append(" ".join(buffer).strip())
+                    buffer, current_len = [], 0
             else:
                 if buffer:
                     segments.append(" ".join(buffer).strip())
@@ -591,7 +603,7 @@ class TextProcessor:
 
             for idx in range(window_end, start, -1):
                 ch = sentence[idx - 1]
-                if ch in {',', ';', ':'}:
+                if ch in {';', ':'}:
                     break_pos = idx - 1
                     break
                 if ch in {'–', '—'}:
