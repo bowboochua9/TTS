@@ -22,6 +22,8 @@ dependencies = [
     "torchaudio>=2.2,<3",
     "torch>=2.2,<3",
     "transformers>=4.36,<4.40",
+    "torchaudio>=2.9.0",
+    "transformers>=4.36",
     "uvicorn[standard]>=0.27",
 ]
 

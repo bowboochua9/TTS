@@ -94,6 +94,14 @@ VOICE_OPTIONS: List[VoiceOption] = [
         reference_audio="model/samples/nu-calm.wav",
         description="Giọng nữ bình tĩnh, êm ái. Sử dụng XTTS với file tham chiếu nu-calm.wav.",
     ),
+    VoiceOption(
+        id="xtts_vi_final_giong",
+        display_name="XTTS – Final giọng",
+        provider="xtts",
+        model_path="model",
+        reference_audio="model/samples/final_giong.wav",
+        description="Giọng cuối cùng (final_giong.wav) — sử dụng làm tham chiếu cho XTTS.",
+    ),
 ]
 
 VOICE_OPTIONS_BY_ID: Dict[str, VoiceOption] = {opt.id: opt for opt in VOICE_OPTIONS}
