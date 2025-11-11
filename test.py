@@ -25,7 +25,7 @@ if torch.cuda.is_available():
     XTTS_MODEL.cuda()
 
 gpt_cond_latent, speaker_embedding = XTTS_MODEL.get_conditioning_latents(
-    audio_path="./model/samples/nam-cham.wav",
+    audio_path="./model/samples/final_giong.wav",
     gpt_cond_len=XTTS_MODEL.config.gpt_cond_len,
     max_ref_length=XTTS_MODEL.config.max_ref_len,
     sound_norm_refs=XTTS_MODEL.config.sound_norm_refs,
